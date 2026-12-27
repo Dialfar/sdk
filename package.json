@@ -1,0 +1,39 @@
+{
+  "name": "@dialfar/sdk",
+  "version": "0.1.1",
+  "description": "TypeScript SDK for the Dialfar API, generated from its OpenAPI document.",
+  "license": "MIT",
+  "homepage": "https://docs.dialfar.com/sdks/typescript",
+  "repository": { "type": "git", "url": "git+https://github.com/Dialfar/sdk.git" },
+  "bugs": { "url": "https://github.com/Dialfar/sdk/issues" },
+  "keywords": ["dialfar", "international calls", "phone numbers", "sdk", "api client", "openapi"],
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": ["dist", "README.md", "LICENSE"],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "generate": "openapi-ts",
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test test/*.test.mjs",
+    "prepublishOnly": "npm run typecheck && npm run build && npm test"
+  },
+  "devDependencies": {
+    "@hey-api/openapi-ts": "^0.99.0",
+    "@types/node": "^22.20.5",
+    "tsup": "^8.5.1",
+    "typescript": "^5.9.3"
+  }
+}

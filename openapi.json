@@ -1,0 +1,3170 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Dialfar API",
+    "version": "1.0.0",
+    "description": "The Dialfar API gives your code what Dialfar knows about calling abroad and what is in your Dialfar account: the price of a call to any number, whether a number can be reached from abroad, support numbers that work from abroad, your credit, calls, contacts, call lists, phone numbers and received texts.\n\nIt does not place calls. A call needs a microphone, so it starts in the browser on dialfar.com or in the Dialfar phone inside an AI assistant.\n\n## Authentication\nSend `Authorization: Bearer df_...` with a key created on dialfar.com under **Settings → AI & MCP API keys**. A key carries permissions: `balance:read` always, `calls:make` and `account:write` if you ticked them.\n\n## Responses\nSuccess: `{ \"data\": ... }`. Error: `{ \"error\": { \"code\": \"not_found\", \"message\": \"...\" } }`. New fields may be added without a version change.\n\n## Rate limits\nAn account can make 300 requests per clock hour, all its keys together (60 until it has added credit for the first time). Responses carry `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset`. Over the limit you get `429 rate_limited` with `Retry-After`.",
+    "contact": {
+      "email": "support@dialfar.com"
+    },
+    "termsOfService": "https://dialfar.com/terms"
+  },
+  "servers": [
+    {
+      "url": "https://dialfar.com",
+      "description": "Production"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Numbers and prices",
+      "description": "Check a number, list countries and their prices, and estimate what calls cost"
+    },
+    {
+      "name": "Support numbers",
+      "description": "Numbers that banks, airlines and government offices publish for callers abroad"
+    },
+    {
+      "name": "Account",
+      "description": "Your prepaid credit"
+    },
+    {
+      "name": "Calls",
+      "description": "Your calls, why one failed, and transcripts of recorded team calls"
+    },
+    {
+      "name": "Contacts",
+      "description": "Your saved contacts"
+    },
+    {
+      "name": "Call lists",
+      "description": "Sets of numbers you call one after the other on dialfar.com"
+    },
+    {
+      "name": "Phone numbers and texts",
+      "description": "The Dialfar numbers you rent, numbers you could rent, and texts received on them"
+    }
+  ],
+  "paths": {
+    "/api/v1/numbers/lookup": {
+      "get": {
+        "operationId": "lookupNumber",
+        "tags": [
+          "Numbers and prices"
+        ],
+        "summary": "Look up a number",
+        "description": "Checks one phone number as it was written: whether it is valid, what kind of line it is, whether Dialfar can connect it from abroad, the price of this exact number per minute and the local time there. A listed toll-free number comes back with the organisation's number for callers abroad. Needs the permission `balance:read`.",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "query",
+            "required": true,
+            "description": "The number as written, such as +44 20 7946 0958 or 0808 157 0192",
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 50
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "description": "A country name or two-letter code, for a number without a country code",
+            "schema": {
+              "type": "string",
+              "maxLength": 50
+            }
+          },
+          {
+            "name": "carrierRateUsd",
+            "in": "query",
+            "required": false,
+            "description": "What your own carrier charges per minute, in US dollars, to compare both",
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "exclusiveMinimum": true,
+              "maximum": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "valid": {
+                          "type": "boolean",
+                          "description": "Whether the number is complete and has a valid format"
+                        },
+                        "asked": {
+                          "type": "string",
+                          "description": "The number as you sent it"
+                        },
+                        "e164": {
+                          "nullable": true,
+                          "description": "The number in E.164 format",
+                          "type": "string"
+                        },
+                        "formatted": {
+                          "nullable": true,
+                          "description": "The number in international format, for people",
+                          "type": "string"
+                        },
+                        "country": {
+                          "nullable": true,
+                          "description": "Two-letter country code",
+                          "type": "string"
+                        },
+                        "countryName": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "lineType": {
+                          "nullable": true,
+                          "description": "mobile, landline, fixed_or_mobile, toll_free, shared_cost, premium_rate or another type",
+                          "type": "string"
+                        },
+                        "reachableFromAbroad": {
+                          "type": "boolean",
+                          "description": "Whether Dialfar can connect this number"
+                        },
+                        "reason": {
+                          "nullable": true,
+                          "description": "Why it can't be connected, or a note about the number",
+                          "type": "string"
+                        },
+                        "diallingRule": {
+                          "nullable": true,
+                          "description": "What to drop or keep after the country code",
+                          "type": "string"
+                        },
+                        "rateUsdPerMinute": {
+                          "nullable": true,
+                          "description": "The price of this exact number per minute",
+                          "type": "number"
+                        },
+                        "cost10MinUsd": {
+                          "nullable": true,
+                          "type": "number"
+                        },
+                        "cost30MinUsd": {
+                          "nullable": true,
+                          "type": "number"
+                        },
+                        "carrierRateUsd": {
+                          "description": "The carrier rate you sent, for comparison",
+                          "type": "number"
+                        },
+                        "carrierCost10MinUsd": {
+                          "type": "number"
+                        },
+                        "carrierCost30MinUsd": {
+                          "type": "number"
+                        },
+                        "savings10MinUsd": {
+                          "type": "number"
+                        },
+                        "savings30MinUsd": {
+                          "type": "number"
+                        },
+                        "cachedPriceFallback": {
+                          "description": "true when live carrier pricing failed and the last cached rate was used",
+                          "type": "boolean"
+                        },
+                        "freeFirstMinuteEligible": {
+                          "type": "boolean",
+                          "description": "Whether the account's free first minute covers this number"
+                        },
+                        "localTimes": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "city": {
+                                "type": "string"
+                              },
+                              "timeZone": {
+                                "type": "string",
+                                "description": "IANA time zone, such as Europe/London"
+                              },
+                              "localTime": {
+                                "type": "string",
+                                "description": "Weekday and time there now, such as Mon 14:05"
+                              }
+                            },
+                            "required": [
+                              "city",
+                              "timeZone",
+                              "localTime"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "description": "The time now in the country's main cities"
+                        },
+                        "verifiedAlternative": {
+                          "nullable": true,
+                          "description": "The number for callers abroad, when this one is a listed toll-free line",
+                          "type": "object",
+                          "properties": {
+                            "slug": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string",
+                              "description": "The organisation"
+                            },
+                            "country": {
+                              "type": "string",
+                              "description": "Two-letter country code"
+                            },
+                            "countryName": {
+                              "type": "string"
+                            },
+                            "category": {
+                              "type": "string",
+                              "enum": [
+                                "bank",
+                                "airline",
+                                "government",
+                                "travel",
+                                "telecom"
+                              ]
+                            },
+                            "department": {
+                              "type": "string",
+                              "description": "Which desk answers, such as Lost and stolen cards"
+                            },
+                            "domesticNumbers": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              },
+                              "description": "The organisation's numbers that fail from abroad"
+                            },
+                            "internationalPhone": {
+                              "type": "string",
+                              "description": "The number to call from abroad, E.164"
+                            },
+                            "formattedPhone": {
+                              "type": "string"
+                            },
+                            "rateUsdPerMinute": {
+                              "nullable": true,
+                              "description": "Dialfar's price for this number now",
+                              "type": "number"
+                            },
+                            "costFor20MinutesUsd": {
+                              "nullable": true,
+                              "type": "number"
+                            },
+                            "openNow": {
+                              "nullable": true,
+                              "description": "null when the source gives no hours",
+                              "type": "boolean"
+                            },
+                            "hours": {
+                              "nullable": true,
+                              "description": "Opening hours in the desk's own time zone",
+                              "type": "string"
+                            },
+                            "ivrHint": {
+                              "nullable": true,
+                              "description": "A menu shortcut, only when the organisation documents one",
+                              "type": "string"
+                            },
+                            "sourceUrl": {
+                              "type": "string",
+                              "description": "The organisation's own page that shows the number"
+                            },
+                            "verifiedAt": {
+                              "type": "string",
+                              "description": "The date we checked that page, YYYY-MM-DD"
+                            },
+                            "telemetry": {
+                              "type": "object",
+                              "properties": {
+                                "lastConnectedAt": {
+                                  "nullable": true,
+                                  "description": "When a Dialfar call to this number last connected",
+                                  "type": "string"
+                                },
+                                "medianDurationSeconds": {
+                                  "nullable": true,
+                                  "description": "Median length of connected Dialfar calls to it",
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "lastConnectedAt",
+                                "medianDurationSeconds"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "callUrl": {
+                              "nullable": true,
+                              "description": "Opens Dialfar's dial pad with the number filled in",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "slug",
+                            "name",
+                            "country",
+                            "countryName",
+                            "category",
+                            "department",
+                            "domesticNumbers",
+                            "internationalPhone",
+                            "formattedPhone",
+                            "rateUsdPerMinute",
+                            "costFor20MinutesUsd",
+                            "openNow",
+                            "hours",
+                            "ivrHint",
+                            "sourceUrl",
+                            "verifiedAt",
+                            "telemetry",
+                            "callUrl"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "callUrl": {
+                          "nullable": true,
+                          "description": "Opens Dialfar's dial pad with the number filled in",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "valid",
+                        "asked",
+                        "e164",
+                        "formatted",
+                        "country",
+                        "countryName",
+                        "lineType",
+                        "reachableFromAbroad",
+                        "reason",
+                        "diallingRule",
+                        "rateUsdPerMinute",
+                        "cost10MinUsd",
+                        "cost30MinUsd",
+                        "freeFirstMinuteEligible",
+                        "localTimes",
+                        "verifiedAlternative",
+                        "callUrl"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/api/v1/countries": {
+      "get": {
+        "operationId": "listCountries",
+        "tags": [
+          "Numbers and prices"
+        ],
+        "summary": "List countries",
+        "description": "Every country Dialfar calls, with its calling code and its usual price per minute for landlines and mobiles. Needs the permission `balance:read`.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "total": {
+                          "type": "number"
+                        },
+                        "countries": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "type": "string",
+                                "description": "Two-letter country code"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "slug": {
+                                "type": "string",
+                                "description": "The country's name in addresses, such as united-kingdom"
+                              },
+                              "callingCode": {
+                                "type": "string",
+                                "description": "Such as +44"
+                              },
+                              "ratesUsdPerMinute": {
+                                "type": "object",
+                                "properties": {
+                                  "landline": {
+                                    "type": "number"
+                                  },
+                                  "mobile": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "landline",
+                                  "mobile"
+                                ],
+                                "additionalProperties": false,
+                                "description": "The country's usual prices"
+                              },
+                              "freeFirstCallEligible": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "code",
+                              "name",
+                              "slug",
+                              "callingCode",
+                              "ratesUsdPerMinute",
+                              "freeFirstCallEligible"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "total",
+                        "countries"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/api/v1/countries/{country}": {
+      "get": {
+        "operationId": "getCountry",
+        "tags": [
+          "Numbers and prices"
+        ],
+        "summary": "Get a country's dialling guide",
+        "description": "How to dial a country from abroad and what calls there cost: calling code, what happens to the leading digit, the digits to dial from a US and a UK phone, area codes, local times and whether its toll-free numbers work from abroad. The prices are the country's usual ones; some number ranges cost more, so look up a real number before relying on them. Needs the permission `balance:read`.",
+        "parameters": [
+          {
+            "name": "country",
+            "in": "path",
+            "required": true,
+            "description": "A country name, two-letter code or slug: Japan, GB, united-kingdom",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "callingCode": {
+                          "type": "string",
+                          "description": "Such as +39"
+                        },
+                        "trunkPrefixToDrop": {
+                          "nullable": true,
+                          "description": "The leading digits of a national number that are dropped after the country code",
+                          "type": "string"
+                        },
+                        "keepLeadingZero": {
+                          "type": "boolean",
+                          "description": "true where the leading 0 belongs to the number and stays"
+                        },
+                        "diallingFromUs": {
+                          "type": "string",
+                          "description": "The digits to dial from a US phone"
+                        },
+                        "diallingFromUk": {
+                          "type": "string",
+                          "description": "The digits to dial from a UK phone"
+                        },
+                        "notes": {
+                          "nullable": true,
+                          "description": "What the general rule misses",
+                          "type": "string"
+                        },
+                        "ratesUsdPerMinute": {
+                          "type": "object",
+                          "properties": {
+                            "landline": {
+                              "type": "number"
+                            },
+                            "mobile": {
+                              "type": "number"
+                            },
+                            "note": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "landline",
+                            "mobile",
+                            "note"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "freeFirstCallEligible": {
+                          "type": "boolean"
+                        },
+                        "billingPolicy": {
+                          "type": "string"
+                        },
+                        "travelEsimNote": {
+                          "type": "string"
+                        },
+                        "localTimes": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "city": {
+                                "type": "string"
+                              },
+                              "timeZone": {
+                                "type": "string",
+                                "description": "IANA time zone, such as Europe/London"
+                              },
+                              "localTime": {
+                                "type": "string",
+                                "description": "Weekday and time there now, such as Mon 14:05"
+                              }
+                            },
+                            "required": [
+                              "city",
+                              "timeZone",
+                              "localTime"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "majorCityAreaCodes": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "city": {
+                                "type": "string"
+                              },
+                              "areaCode": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "city",
+                              "areaCode"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "examples": {
+                          "nullable": true,
+                          "description": "Sample numbers, where we have them"
+                        },
+                        "tollFreeFromAbroadNote": {
+                          "type": "string",
+                          "description": "Whether the country's toll-free numbers work from abroad"
+                        },
+                        "commonPitfalls": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "guideUrl": {
+                          "type": "string",
+                          "description": "The country's page on dialfar.com"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "name",
+                        "callingCode",
+                        "trunkPrefixToDrop",
+                        "keepLeadingZero",
+                        "diallingFromUs",
+                        "diallingFromUk",
+                        "notes",
+                        "ratesUsdPerMinute",
+                        "freeFirstCallEligible",
+                        "billingPolicy",
+                        "travelEsimNote",
+                        "localTimes",
+                        "majorCityAreaCodes",
+                        "examples",
+                        "tollFreeFromAbroadNote",
+                        "commonPitfalls",
+                        "guideUrl"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/api/v1/estimates": {
+      "post": {
+        "operationId": "estimateCost",
+        "tags": [
+          "Numbers and prices"
+        ],
+        "summary": "Estimate the cost of calls",
+        "description": "Adds up what planned calls would cost and compares the total with the account's balance. Nothing is charged or saved. Minutes are rounded up, as calls are billed. Needs the permission `balance:read`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "calls": {
+                    "minItems": 1,
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "countryOrNumber": {
+                          "type": "string",
+                          "minLength": 2,
+                          "maxLength": 60,
+                          "description": "A country, or a full number for its exact price"
+                        },
+                        "lineType": {
+                          "description": "For a country. Without it, the dearer of the two is used",
+                          "type": "string",
+                          "enum": [
+                            "mobile",
+                            "landline"
+                          ]
+                        },
+                        "minutes": {
+                          "type": "number",
+                          "minimum": 0,
+                          "exclusiveMinimum": true,
+                          "maximum": 240,
+                          "description": "Expected length of the call"
+                        }
+                      },
+                      "required": [
+                        "countryOrNumber",
+                        "minutes"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "calls"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "legs": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "target": {
+                                "type": "string",
+                                "description": "The number or country, as understood"
+                              },
+                              "country": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "lineType": {
+                                "type": "string",
+                                "description": "mobile, landline, exact_number or unknown"
+                              },
+                              "billedMinutes": {
+                                "type": "number",
+                                "description": "The minutes, rounded up"
+                              },
+                              "rateUsdPerMinute": {
+                                "nullable": true,
+                                "type": "number"
+                              },
+                              "estimatedCostUsd": {
+                                "nullable": true,
+                                "description": "null when the call can't be priced; it is then left out of the total",
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "target",
+                              "country",
+                              "lineType",
+                              "billedMinutes",
+                              "rateUsdPerMinute",
+                              "estimatedCostUsd"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "totalEstimatedCostUsd": {
+                          "type": "number"
+                        },
+                        "currentBalanceUsd": {
+                          "type": "number"
+                        },
+                        "balanceCoversEstimate": {
+                          "type": "boolean"
+                        },
+                        "shortfallUsd": {
+                          "type": "number"
+                        },
+                        "recommendedPaymentUsd": {
+                          "type": "number",
+                          "description": "The smallest top-up that covers the shortfall, or 0"
+                        },
+                        "creditReceivedWithBonusUsd": {
+                          "type": "number",
+                          "description": "The credit that top-up adds, bonus included"
+                        }
+                      },
+                      "required": [
+                        "legs",
+                        "totalEstimatedCostUsd",
+                        "currentBalanceUsd",
+                        "balanceCoversEstimate",
+                        "shortfallUsd",
+                        "recommendedPaymentUsd",
+                        "creditReceivedWithBonusUsd"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/api/v1/support-numbers": {
+      "get": {
+        "operationId": "searchSupportNumbers",
+        "tags": [
+          "Support numbers"
+        ],
+        "summary": "Search support numbers",
+        "description": "Searches Dialfar's directory of numbers that banks, airlines and government offices publish for callers abroad, in place of toll-free and shared-cost numbers that only work inside their country. Each entry carries the organisation's own page and the date we checked it. An organisation that is not listed returns an empty list. Needs the permission `balance:read`.",
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": false,
+            "description": "A name or keyword, such as HSBC, HMRC or Lufthansa",
+            "schema": {
+              "type": "string",
+              "maxLength": 80
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "description": "A country name or two-letter code",
+            "schema": {
+              "type": "string",
+              "maxLength": 50
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "bank",
+                "airline",
+                "government",
+                "travel",
+                "telecom"
+              ]
+            }
+          },
+          {
+            "name": "blockedNumber",
+            "in": "query",
+            "required": false,
+            "description": "A domestic number that does not connect, to find its replacement",
+            "schema": {
+              "type": "string",
+              "maxLength": 40
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "How many to return, 1 to 20. Default 8.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "count": {
+                          "type": "number"
+                        },
+                        "results": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "slug": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string",
+                                "description": "The organisation"
+                              },
+                              "country": {
+                                "type": "string",
+                                "description": "Two-letter country code"
+                              },
+                              "countryName": {
+                                "type": "string"
+                              },
+                              "category": {
+                                "type": "string",
+                                "enum": [
+                                  "bank",
+                                  "airline",
+                                  "government",
+                                  "travel",
+                                  "telecom"
+                                ]
+                              },
+                              "department": {
+                                "type": "string",
+                                "description": "Which desk answers, such as Lost and stolen cards"
+                              },
+                              "domesticNumbers": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                },
+                                "description": "The organisation's numbers that fail from abroad"
+                              },
+                              "internationalPhone": {
+                                "type": "string",
+                                "description": "The number to call from abroad, E.164"
+                              },
+                              "formattedPhone": {
+                                "type": "string"
+                              },
+                              "rateUsdPerMinute": {
+                                "nullable": true,
+                                "description": "Dialfar's price for this number now",
+                                "type": "number"
+                              },
+                              "costFor20MinutesUsd": {
+                                "nullable": true,
+                                "type": "number"
+                              },
+                              "openNow": {
+                                "nullable": true,
+                                "description": "null when the source gives no hours",
+                                "type": "boolean"
+                              },
+                              "hours": {
+                                "nullable": true,
+                                "description": "Opening hours in the desk's own time zone",
+                                "type": "string"
+                              },
+                              "ivrHint": {
+                                "nullable": true,
+                                "description": "A menu shortcut, only when the organisation documents one",
+                                "type": "string"
+                              },
+                              "sourceUrl": {
+                                "type": "string",
+                                "description": "The organisation's own page that shows the number"
+                              },
+                              "verifiedAt": {
+                                "type": "string",
+                                "description": "The date we checked that page, YYYY-MM-DD"
+                              },
+                              "telemetry": {
+                                "type": "object",
+                                "properties": {
+                                  "lastConnectedAt": {
+                                    "nullable": true,
+                                    "description": "When a Dialfar call to this number last connected",
+                                    "type": "string"
+                                  },
+                                  "medianDurationSeconds": {
+                                    "nullable": true,
+                                    "description": "Median length of connected Dialfar calls to it",
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "lastConnectedAt",
+                                  "medianDurationSeconds"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "callUrl": {
+                                "nullable": true,
+                                "description": "Opens Dialfar's dial pad with the number filled in",
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "slug",
+                              "name",
+                              "country",
+                              "countryName",
+                              "category",
+                              "department",
+                              "domesticNumbers",
+                              "internationalPhone",
+                              "formattedPhone",
+                              "rateUsdPerMinute",
+                              "costFor20MinutesUsd",
+                              "openNow",
+                              "hours",
+                              "ivrHint",
+                              "sourceUrl",
+                              "verifiedAt",
+                              "telemetry",
+                              "callUrl"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "count",
+                        "results"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/api/v1/balance": {
+      "get": {
+        "operationId": "getBalance",
+        "tags": [
+          "Account"
+        ],
+        "summary": "Get the balance",
+        "description": "The account's prepaid credit, whether its free first minute is still available, its spending limit for 24 hours and, with `number`, the whole minutes left to that destination. Needs the permission `balance:read`.",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "query",
+            "required": false,
+            "description": "A destination number, to see how many whole minutes the balance covers to it",
+            "schema": {
+              "type": "string",
+              "maxLength": 40
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "balance": {
+                          "type": "string",
+                          "description": "The balance as text, such as $9.68"
+                        },
+                        "balanceUsd": {
+                          "type": "number"
+                        },
+                        "walletType": {
+                          "type": "string",
+                          "enum": [
+                            "personal",
+                            "team"
+                          ],
+                          "description": "A team's member calls from the team's balance"
+                        },
+                        "freeFirstMinuteAvailable": {
+                          "type": "boolean"
+                        },
+                        "dailySpendingRemainingUsd": {
+                          "type": "number",
+                          "description": "What the account can still spend on calls in the current 24 hours, in US dollars"
+                        },
+                        "dailySpendingLimitUsd": {
+                          "type": "number",
+                          "description": "The most the account can spend on calls in 24 hours, in US dollars"
+                        },
+                        "destination": {
+                          "type": "object",
+                          "properties": {
+                            "asked": {
+                              "type": "string"
+                            },
+                            "phone": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "formattedPhone": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "rateUsdPerMinute": {
+                              "nullable": true,
+                              "type": "number"
+                            },
+                            "minutesRemaining": {
+                              "nullable": true,
+                              "description": "Whole minutes the balance covers to this number, capped by the daily limit",
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "asked",
+                            "phone",
+                            "formattedPhone",
+                            "rateUsdPerMinute",
+                            "minutesRemaining"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "balance",
+                        "balanceUsd",
+                        "walletType",
+                        "freeFirstMinuteAvailable",
+                        "dailySpendingRemainingUsd",
+                        "dailySpendingLimitUsd"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/api/v1/calls": {
+      "get": {
+        "operationId": "listCalls",
+        "tags": [
+          "Calls"
+        ],
+        "summary": "List calls",
+        "description": "Outgoing, incoming, missed and failed calls, newest first. Needs the permission `calls:make`.",
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": false,
+            "description": "Digits of a number, or a contact's name",
+            "schema": {
+              "type": "string",
+              "maxLength": 80
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "How many to return, 1 to 50. Default 20.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "total": {
+                          "type": "number"
+                        },
+                        "calls": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "phone": {
+                                "type": "string",
+                                "description": "E.164; empty when an incoming caller withheld the number"
+                              },
+                              "formattedPhone": {
+                                "type": "string"
+                              },
+                              "contactName": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "country": {
+                                "type": "string"
+                              },
+                              "direction": {
+                                "type": "string",
+                                "enum": [
+                                  "outgoing",
+                                  "incoming"
+                                ]
+                              },
+                              "status": {
+                                "type": "string",
+                                "description": "completed, no_answer, busy, missed or failed"
+                              },
+                              "startedAt": {
+                                "type": "string",
+                                "description": "When the call started, ISO 8601"
+                              },
+                              "durationSeconds": {
+                                "type": "number"
+                              },
+                              "durationFormatted": {
+                                "type": "string"
+                              },
+                              "costUsd": {
+                                "type": "number"
+                              },
+                              "free": {
+                                "type": "boolean",
+                                "description": "Whether it was the free first call"
+                              },
+                              "transcriptAvailable": {
+                                "type": "boolean",
+                                "description": "Whether the call was recorded"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "phone",
+                              "formattedPhone",
+                              "contactName",
+                              "country",
+                              "direction",
+                              "status",
+                              "startedAt",
+                              "durationSeconds",
+                              "durationFormatted",
+                              "costUsd",
+                              "free",
+                              "transcriptAvailable"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "total",
+                        "calls"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/api/v1/calls/{id}": {
+      "get": {
+        "operationId": "getCall",
+        "tags": [
+          "Calls"
+        ],
+        "summary": "Get a call's outcome",
+        "description": "What happened to one call and what it cost. For a call that did not connect, the reason: a toll-free number that rejects calls from abroad, a wrong format, a range that can't be reached, or a caller ID that was blocked. Needs the permission `calls:make`.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "A call's id, from the list of calls",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "callId": {
+                          "type": "string"
+                        },
+                        "phone": {
+                          "type": "string"
+                        },
+                        "formattedPhone": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string"
+                        },
+                        "failureReason": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "toll_free",
+                            "format",
+                            "not_enabled",
+                            "blocked",
+                            "spam",
+                            "generic"
+                          ]
+                        },
+                        "chargedUsd": {
+                          "type": "number",
+                          "description": "What the call cost. Unanswered and failed calls cost nothing"
+                        },
+                        "explanation": {
+                          "type": "string",
+                          "description": "The outcome in a sentence"
+                        },
+                        "verifiedAlternative": {
+                          "nullable": true,
+                          "description": "The number for callers abroad, when the call went to a listed toll-free line",
+                          "type": "object",
+                          "properties": {
+                            "slug": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string",
+                              "description": "The organisation"
+                            },
+                            "country": {
+                              "type": "string",
+                              "description": "Two-letter country code"
+                            },
+                            "countryName": {
+                              "type": "string"
+                            },
+                            "category": {
+                              "type": "string",
+                              "enum": [
+                                "bank",
+                                "airline",
+                                "government",
+                                "travel",
+                                "telecom"
+                              ]
+                            },
+                            "department": {
+                              "type": "string",
+                              "description": "Which desk answers, such as Lost and stolen cards"
+                            },
+                            "domesticNumbers": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              },
+                              "description": "The organisation's numbers that fail from abroad"
+                            },
+                            "internationalPhone": {
+                              "type": "string",
+                              "description": "The number to call from abroad, E.164"
+                            },
+                            "formattedPhone": {
+                              "type": "string"
+                            },
+                            "rateUsdPerMinute": {
+                              "nullable": true,
+                              "description": "Dialfar's price for this number now",
+                              "type": "number"
+                            },
+                            "costFor20MinutesUsd": {
+                              "nullable": true,
+                              "type": "number"
+                            },
+                            "openNow": {
+                              "nullable": true,
+                              "description": "null when the source gives no hours",
+                              "type": "boolean"
+                            },
+                            "hours": {
+                              "nullable": true,
+                              "description": "Opening hours in the desk's own time zone",
+                              "type": "string"
+                            },
+                            "ivrHint": {
+                              "nullable": true,
+                              "description": "A menu shortcut, only when the organisation documents one",
+                              "type": "string"
+                            },
+                            "sourceUrl": {
+                              "type": "string",
+                              "description": "The organisation's own page that shows the number"
+                            },
+                            "verifiedAt": {
+                              "type": "string",
+                              "description": "The date we checked that page, YYYY-MM-DD"
+                            },
+                            "telemetry": {
+                              "type": "object",
+                              "properties": {
+                                "lastConnectedAt": {
+                                  "nullable": true,
+                                  "description": "When a Dialfar call to this number last connected",
+                                  "type": "string"
+                                },
+                                "medianDurationSeconds": {
+                                  "nullable": true,
+                                  "description": "Median length of connected Dialfar calls to it",
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "lastConnectedAt",
+                                "medianDurationSeconds"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "callUrl": {
+                              "nullable": true,
+                              "description": "Opens Dialfar's dial pad with the number filled in",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "slug",
+                            "name",
+                            "country",
+                            "countryName",
+                            "category",
+                            "department",
+                            "domesticNumbers",
+                            "internationalPhone",
+                            "formattedPhone",
+                            "rateUsdPerMinute",
+                            "costFor20MinutesUsd",
+                            "openNow",
+                            "hours",
+                            "ivrHint",
+                            "sourceUrl",
+                            "verifiedAt",
+                            "telemetry",
+                            "callUrl"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "callId",
+                        "phone",
+                        "formattedPhone",
+                        "status",
+                        "failureReason",
+                        "chargedUsd",
+                        "explanation",
+                        "verifiedAlternative"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/api/v1/calls/{id}/transcript": {
+      "get": {
+        "operationId": "getTranscript",
+        "tags": [
+          "Calls"
+        ],
+        "summary": "Get a call's transcript",
+        "description": "The transcript of a recorded team call. Recording is a team feature. You can read a transcript if you made the call or are an admin of the team; every other call returns 404. Needs the permission `calls:make`.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The id of a recorded call",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "callId": {
+                          "type": "string"
+                        },
+                        "phone": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "formattedPhone": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "country": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "startedAt": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "durationSeconds": {
+                          "type": "number"
+                        },
+                        "ready": {
+                          "type": "boolean",
+                          "description": "Whether the recording is finished"
+                        },
+                        "transcript": {
+                          "nullable": true,
+                          "description": "null while the recording is still being processed",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "callId",
+                        "phone",
+                        "formattedPhone",
+                        "country",
+                        "startedAt",
+                        "durationSeconds",
+                        "ready",
+                        "transcript"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/api/v1/contacts": {
+      "get": {
+        "operationId": "listContacts",
+        "tags": [
+          "Contacts"
+        ],
+        "summary": "List contacts",
+        "description": "The account's saved contacts. `total` counts every match. Needs the permission `calls:make`.",
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": false,
+            "description": "Searches name, company, email, website, note, tags and number",
+            "schema": {
+              "type": "string",
+              "maxLength": 80
+            }
+          },
+          {
+            "name": "tag",
+            "in": "query",
+            "required": false,
+            "description": "Only contacts with exactly this tag",
+            "schema": {
+              "type": "string",
+              "maxLength": 50
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "How many to return, 1 to 100. Default 30.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "total": {
+                          "type": "number"
+                        },
+                        "contacts": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "phone": {
+                                "type": "string",
+                                "description": "E.164"
+                              },
+                              "formattedPhone": {
+                                "type": "string"
+                              },
+                              "company": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "email": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "website": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "tags": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "note": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "lastCalledAt": {
+                                "nullable": true,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "phone",
+                              "formattedPhone",
+                              "company",
+                              "email",
+                              "website",
+                              "tags",
+                              "note",
+                              "lastCalledAt"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "total",
+                        "contacts"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "post": {
+        "operationId": "saveContact",
+        "tags": [
+          "Contacts"
+        ],
+        "summary": "Save a contact",
+        "description": "Saves a contact, or updates one. A number that is already in the contacts is updated, not saved twice. An update replaces the whole contact: fields you leave out are emptied. Needs the permission `account:write`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "phone": {
+                    "type": "string",
+                    "minLength": 4,
+                    "maxLength": 40,
+                    "description": "With country code, such as +44 20 7946 0958"
+                  },
+                  "id": {
+                    "description": "A contact's id, to update exactly that one",
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "name": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "company": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "email": {
+                    "type": "string",
+                    "maxLength": 254
+                  },
+                  "website": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "tags": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 50
+                    }
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 5000
+                  }
+                },
+                "required": [
+                  "phone"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "saved": {
+                          "type": "boolean"
+                        },
+                        "updatedExisting": {
+                          "type": "boolean"
+                        },
+                        "phone": {
+                          "type": "string"
+                        },
+                        "formattedPhone": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "saved",
+                        "updatedExisting",
+                        "phone",
+                        "formattedPhone",
+                        "name"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/api/v1/call-lists": {
+      "get": {
+        "operationId": "listCallLists",
+        "tags": [
+          "Call lists"
+        ],
+        "summary": "List call lists",
+        "description": "The call lists that are not archived, newest first, with how far each one is. A call list is a set of numbers you call one after the other on dialfar.com, noting a result for each. Needs the permission `calls:make`.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "lists": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "total": {
+                                "type": "number",
+                                "description": "Numbers on the list"
+                              },
+                              "done": {
+                                "type": "number",
+                                "description": "Numbers with a result"
+                              },
+                              "lastResultAt": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "callbacksDue": {
+                                "type": "number",
+                                "description": "Numbers to call back whose time has come"
+                              },
+                              "team": {
+                                "type": "boolean"
+                              },
+                              "assignedTo": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "managed": {
+                                "type": "boolean",
+                                "description": "Whether you may rename and archive it"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "total",
+                              "done",
+                              "lastResultAt",
+                              "callbacksDue",
+                              "team",
+                              "assignedTo",
+                              "managed"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "lists"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createCallList",
+        "tags": [
+          "Call lists"
+        ],
+        "summary": "Create a call list",
+        "description": "Creates a call list from numbers. Numbers that are not valid are left out and counted. A personal account's list holds up to 10 numbers. You make the calls yourself on dialfar.com. Needs the permission `account:write`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120,
+                    "description": "The list's title"
+                  },
+                  "entries": {
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "phone": {
+                          "type": "string",
+                          "minLength": 4,
+                          "maxLength": 40,
+                          "description": "With country code"
+                        },
+                        "name": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "company": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "note": {
+                          "type": "string",
+                          "maxLength": 1000
+                        }
+                      },
+                      "required": [
+                        "phone"
+                      ]
+                    }
+                  },
+                  "saveToContacts": {
+                    "description": "Also save new numbers as contacts",
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "name",
+                  "entries"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "listId": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "addedCount": {
+                          "type": "number"
+                        },
+                        "skippedInvalidCount": {
+                          "type": "number"
+                        },
+                        "openUrl": {
+                          "nullable": true,
+                          "description": "The Call lists page on dialfar.com",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "listId",
+                        "name",
+                        "addedCount",
+                        "skippedInvalidCount",
+                        "openUrl"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/api/v1/call-lists/{id}": {
+      "get": {
+        "operationId": "getCallList",
+        "tags": [
+          "Call lists"
+        ],
+        "summary": "Get a call list",
+        "description": "One call list with its numbers, notes, results and call-back times. Needs the permission `calls:make`.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "A call list's id",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "list": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "total": {
+                              "type": "number",
+                              "description": "Numbers on the list"
+                            },
+                            "done": {
+                              "type": "number",
+                              "description": "Numbers with a result"
+                            },
+                            "lastResultAt": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "callbacksDue": {
+                              "type": "number",
+                              "description": "Numbers to call back whose time has come"
+                            },
+                            "team": {
+                              "type": "boolean"
+                            },
+                            "assignedTo": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "managed": {
+                              "type": "boolean",
+                              "description": "Whether you may rename and archive it"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name",
+                            "total",
+                            "done",
+                            "lastResultAt",
+                            "callbacksDue",
+                            "team",
+                            "assignedTo",
+                            "managed"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "team": {
+                          "type": "boolean"
+                        },
+                        "entries": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "position": {
+                                "type": "number"
+                              },
+                              "name": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "phone": {
+                                "type": "string"
+                              },
+                              "formattedPhone": {
+                                "type": "string"
+                              },
+                              "company": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "note": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "result": {
+                                "nullable": true,
+                                "description": "The result noted after the call; null while it is still to do",
+                                "type": "string"
+                              },
+                              "resultAt": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "callbackAt": {
+                                "nullable": true,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "position",
+                              "name",
+                              "phone",
+                              "formattedPhone",
+                              "company",
+                              "note",
+                              "result",
+                              "resultAt",
+                              "callbackAt"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "list",
+                        "team",
+                        "entries"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/api/v1/phone-numbers": {
+      "get": {
+        "operationId": "listPhoneNumbers",
+        "tags": [
+          "Phone numbers and texts"
+        ],
+        "summary": "List your phone numbers",
+        "description": "The Dialfar numbers you or your team rent, and the caller IDs you verified. Needs the permission `calls:make`.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "dialfarNumbers": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "phone": {
+                                "type": "string"
+                              },
+                              "formatted": {
+                                "type": "string"
+                              },
+                              "country": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "status": {
+                                "type": "string",
+                                "description": "activating, active, pending_cancellation, cancelled or failed"
+                              },
+                              "sharedWithTeam": {
+                                "type": "boolean"
+                              },
+                              "paidUntil": {
+                                "nullable": true,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "phone",
+                              "formatted",
+                              "country",
+                              "name",
+                              "status",
+                              "sharedWithTeam",
+                              "paidUntil"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "verifiedCallerIds": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "phone": {
+                                "type": "string"
+                              },
+                              "formatted": {
+                                "type": "string"
+                              },
+                              "country": {
+                                "type": "string"
+                              },
+                              "status": {
+                                "type": "string"
+                              },
+                              "default": {
+                                "type": "boolean"
+                              },
+                              "managed": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "phone",
+                              "formatted",
+                              "country",
+                              "status",
+                              "default",
+                              "managed"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "dialfarNumbers",
+                        "verifiedCallerIds"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/api/v1/phone-numbers/available": {
+      "get": {
+        "operationId": "searchAvailableNumbers",
+        "tags": [
+          "Phone numbers and texts"
+        ],
+        "summary": "Search numbers to rent",
+        "description": "Searches US and Canadian phone numbers you could rent. The search is live, so a number from an earlier answer may be gone. Renting happens on dialfar.com; the API only searches. Needs the permission `balance:read`.",
+        "parameters": [
+          {
+            "name": "country",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "US",
+                "CA"
+              ]
+            }
+          },
+          {
+            "name": "areaCode",
+            "in": "query",
+            "required": false,
+            "description": "Three digits, such as 415",
+            "schema": {
+              "type": "string",
+              "maxLength": 10
+            }
+          },
+          {
+            "name": "city",
+            "in": "query",
+            "required": false,
+            "description": "A city, such as San Francisco",
+            "schema": {
+              "type": "string",
+              "maxLength": 80
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "available": {
+                          "type": "boolean",
+                          "description": "false when the search is not possible right now"
+                        },
+                        "country": {
+                          "type": "string"
+                        },
+                        "areaCode": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "city": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "monthlyPriceUsd": {
+                          "type": "number"
+                        },
+                        "personalLimit": {
+                          "description": "How many numbers a personal account may hold",
+                          "type": "number"
+                        },
+                        "teamLimit": {
+                          "type": "number"
+                        },
+                        "capabilities": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "numbers": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "e164": {
+                                "type": "string"
+                              },
+                              "formatted": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "e164",
+                              "formatted"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "description": "Up to 15 numbers"
+                        },
+                        "manageUrl": {
+                          "nullable": true,
+                          "description": "Where you rent one: the Phone numbers page on dialfar.com",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "available",
+                        "country",
+                        "areaCode",
+                        "city",
+                        "monthlyPriceUsd",
+                        "numbers",
+                        "manageUrl"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/api/v1/messages": {
+      "get": {
+        "operationId": "listMessages",
+        "tags": [
+          "Phone numbers and texts"
+        ],
+        "summary": "List received texts",
+        "description": "Texts received on your or your team's Dialfar numbers, newest first. They can include one-time codes from banks and other services. Dialfar numbers receive texts but can't send them. Needs the permission `calls:make`.",
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": false,
+            "description": "Searches the text, the sender's number and the contact's name",
+            "schema": {
+              "type": "string",
+              "maxLength": 80
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "How many to return, 1 to 50. Default 20.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "total": {
+                          "type": "number"
+                        },
+                        "messages": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "from": {
+                                "type": "string",
+                                "description": "The sender"
+                              },
+                              "to": {
+                                "type": "string",
+                                "description": "Your Dialfar number"
+                              },
+                              "body": {
+                                "type": "string"
+                              },
+                              "segments": {
+                                "type": "number"
+                              },
+                              "createdAt": {
+                                "type": "string",
+                                "description": "When it arrived, ISO 8601"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "from",
+                              "to",
+                              "body",
+                              "segments",
+                              "createdAt"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "total",
+                        "messages"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "An API key from dialfar.com, Settings → AI & MCP API keys. It starts with `df_`."
+      }
+    },
+    "headers": {
+      "X-RateLimit-Limit": {
+        "description": "Requests allowed per hour",
+        "schema": {
+          "type": "integer"
+        }
+      },
+      "X-RateLimit-Remaining": {
+        "description": "Requests left this hour",
+        "schema": {
+          "type": "integer"
+        }
+      },
+      "X-RateLimit-Reset": {
+        "description": "When the count resets: the next full hour, as a Unix timestamp in seconds",
+        "schema": {
+          "type": "integer"
+        }
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "validation_error",
+                  "unauthorized",
+                  "forbidden",
+                  "not_found",
+                  "rate_limited",
+                  "internal_error"
+                ],
+                "description": "Handle errors by this code"
+              },
+              "message": {
+                "type": "string",
+                "description": "For people. It can change"
+              }
+            }
+          }
+        }
+      }
+    },
+    "responses": {
+      "ValidationError": {
+        "description": "A parameter or field is missing or wrong, or the body isn't valid JSON",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": {
+                "code": "validation_error",
+                "message": "number: Too small: expected string to have >=2 characters"
+              }
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "The Authorization header is missing, or the key is wrong or revoked",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": {
+                "code": "unauthorized",
+                "message": "Send your API key as Authorization: Bearer df_..."
+              }
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "The key lacks the permission this endpoint needs, or the account has reached a limit",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": {
+                "code": "forbidden",
+                "message": "This key lacks the permission 'calls:make'. Create a key with it in Settings."
+              }
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "No such endpoint, or nothing with this id in your account",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": {
+                "code": "not_found",
+                "message": "Call not found"
+              }
+            }
+          }
+        }
+      },
+      "RateLimited": {
+        "description": "Over the hourly request limit",
+        "headers": {
+          "X-RateLimit-Limit": {
+            "$ref": "#/components/headers/X-RateLimit-Limit"
+          },
+          "X-RateLimit-Remaining": {
+            "$ref": "#/components/headers/X-RateLimit-Remaining"
+          },
+          "X-RateLimit-Reset": {
+            "$ref": "#/components/headers/X-RateLimit-Reset"
+          },
+          "Retry-After": {
+            "description": "Seconds until the next hour",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": {
+                "code": "rate_limited",
+                "message": "Rate limit exceeded (300 requests per hour)"
+              }
+            }
+          }
+        }
+      },
+      "InternalError": {
+        "description": "Something failed on Dialfar's side",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": {
+                "code": "internal_error",
+                "message": "Something went wrong. Try again."
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
